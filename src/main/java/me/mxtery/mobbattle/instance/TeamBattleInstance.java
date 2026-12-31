@@ -4,6 +4,7 @@ import me.mxtery.mobbattle.MobBattle;
 import me.mxtery.mobbattle.enums.TeamBattleOutcomes;
 import me.mxtery.mobbattle.events.TeamBattleWandEvents;
 import me.mxtery.mobbattle.helpers.ConfigManager;
+import me.mxtery.mobbattle.helpers.FighterHelper;
 import me.mxtery.mobbattle.helpers.MessageHelper;
 import me.mxtery.mobbattle.helpers.SoundHelper;
 import org.bukkit.Bukkit;
@@ -57,8 +58,8 @@ public class TeamBattleInstance extends BukkitRunnable implements Listener {
 
         for (UUID uuid : entities) {
             Entity entity = Bukkit.getEntity(uuid);
-            if (entity == null) {
-                return null;
+            if (entity == null || !entity.getWorld().equals(location.getWorld()) || !FighterHelper.canBeAttacked(entity)) {
+                continue;
             }
             double distance = location.distance(entity.getLocation());
             if (distance < shortestDistance) {
@@ -76,8 +77,9 @@ public class TeamBattleInstance extends BukkitRunnable implements Listener {
             while (iterator.hasNext()) {
                 UUID uuid = iterator.next();
                 Entity entity = Bukkit.getEntity(uuid);
-                if (entity == null || entity.isDead() || !(entity instanceof Mob)) {
+                if (entity == null || entity.isDead() || !FighterHelper.canFight(entity)) {
                     iterator.remove();
+                    teamBattleWandEvents.getMobsInBattle().remove(uuid);
                 }
             }
         }
@@ -91,13 +93,12 @@ public class TeamBattleInstance extends BukkitRunnable implements Listener {
                 continue;
             }
             Entity entity = Bukkit.getEntity(uuid);
-            if (!(entity instanceof Mob)) {
+            if (!FighterHelper.canFight(entity)) {
                 blueTeam.remove(uuid);
                 mobsInBattle.remove(uuid);
                 continue;
             }
-            Mob mob = (Mob) entity;
-            mob.setTarget(null);
+            FighterHelper.setTarget(entity, null);
             mobsInBattle.remove(uuid);
         }
         for (UUID uuid : new HashSet<>(redTeam)) {
@@ -105,14 +106,13 @@ public class TeamBattleInstance extends BukkitRunnable implements Listener {
                 continue;
             }
             Entity entity = Bukkit.getEntity(uuid);
-            if (!(entity instanceof Mob)) {
+            if (!FighterHelper.canFight(entity)) {
                 redTeam.remove(uuid);
                 mobsInBattle.remove(uuid);
                 continue;
             }
-            Mob mob = (Mob) entity;
             mobsInBattle.remove(uuid);
-            mob.setTarget(null);
+            FighterHelper.setTarget(entity, null);
         }
         teamBattleWandEvents.setMobsInBattle(mobsInBattle);
 
@@ -162,10 +162,7 @@ public class TeamBattleInstance extends BukkitRunnable implements Listener {
 
     @EventHandler
     public void onMobDie(EntityDeathEvent event) {
-        if (!(event.getEntity() instanceof Mob))
-            return;
-
-        Mob deadMob = (Mob) event.getEntity();
+        LivingEntity deadMob = event.getEntity();
         if (!redTeam.contains(deadMob.getUniqueId()) && !blueTeam.contains(deadMob.getUniqueId())) {
             return;
         }
@@ -204,9 +201,9 @@ public class TeamBattleInstance extends BukkitRunnable implements Listener {
         if (!ConfigManager.getTrue1v1()) {
             return;
         }
-        if (!(event.getTarget() instanceof Mob))
+        if (!FighterHelper.canFight(event.getTarget()))
             return;
-        Mob targetedMob = (Mob) event.getTarget();
+        Entity targetedMob = event.getTarget();
         if (redTeam.contains(targetedMob.getUniqueId()) || blueTeam.contains(targetedMob.getUniqueId())) {
             event.setCancelled(true);
         }
@@ -246,12 +243,12 @@ public class TeamBattleInstance extends BukkitRunnable implements Listener {
         cleanTeam(blueTeam);
         cleanTeam(redTeam);
         for (UUID uuid : blueTeam) {
-            Mob mob = (Mob) Bukkit.getEntity(uuid);
-            mob.setTarget((LivingEntity) getClosestEntity(mob.getLocation(), redTeam));
+            Entity mob = Bukkit.getEntity(uuid);
+            FighterHelper.setTarget(mob, (LivingEntity) getClosestEntity(mob.getLocation(), redTeam));
         }
         for (UUID uuid : redTeam) {
-            Mob mob = (Mob) Bukkit.getEntity(uuid);
-            mob.setTarget((LivingEntity) getClosestEntity(mob.getLocation(), blueTeam));
+            Entity mob = Bukkit.getEntity(uuid);
+            FighterHelper.setTarget(mob, (LivingEntity) getClosestEntity(mob.getLocation(), blueTeam));
         }
         if (checkForWin() != TeamBattleOutcomes.NO_OUTCOME) {
             end(checkForWin());

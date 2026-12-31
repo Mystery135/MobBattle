@@ -3,12 +3,14 @@ package me.mxtery.mobbattle.events;
 import me.mxtery.mobbattle.ItemManager;
 import me.mxtery.mobbattle.Keys;
 import me.mxtery.mobbattle.helpers.ConfigManager;
+import me.mxtery.mobbattle.helpers.FighterHelper;
 import me.mxtery.mobbattle.helpers.MessageHelper;
 import me.mxtery.mobbattle.helpers.PlayerHelper;
 import me.mxtery.mobbattle.helpers.SoundHelper;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -21,6 +23,7 @@ import org.bukkit.event.entity.EntityTransformEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -80,15 +83,15 @@ public class MobBattleWandEvents implements Listener {
         if (playerToInBattle.containsKey(player.getUniqueId())) {
             if (playerToInBattle.get(player.getUniqueId())) {
 
-                Mob entity1 = (Mob) Bukkit.getEntity(playerToEntity1.get(player.getUniqueId()));
-                Mob entity2 = (Mob) Bukkit.getEntity(playerToEntity2.get(player.getUniqueId()));
+                LivingEntity entity1 = (LivingEntity) Bukkit.getEntity(playerToEntity1.get(player.getUniqueId()));
+                LivingEntity entity2 = (LivingEntity) Bukkit.getEntity(playerToEntity2.get(player.getUniqueId()));
 
                 if (entity1 != null) {
                     entity1ToEntity2.remove(entity1.getUniqueId());
-                    entity1.setTarget(null);
+                    FighterHelper.setTarget(entity1, null);
                 }
                 if (entity2 != null) {
-                    entity2.setTarget(null);
+                    FighterHelper.setTarget(entity2, null);
                 }
                 playerToEntity2.remove(player.getUniqueId());
                 playerToEntity1.remove(player.getUniqueId());
@@ -111,10 +114,19 @@ public class MobBattleWandEvents implements Listener {
         }
 
 
+        for (UUID uuid : new UUID[]{playerToEntity1.get(player.getUniqueId()), playerToEntity2.get(player.getUniqueId())}) {
+            Entity entity = Bukkit.getEntity(uuid);
+            if (!FighterHelper.canBeAttacked(entity)) {
+                MessageHelper.sendPluginMessage(player, ChatColor.RED + "Mobs can't attack " + entity.getName() + " in creative or spectator mode!");
+                SoundHelper.playErrorSound(player);
+                return;
+            }
+        }
+
         MessageHelper.sendPluginMessage(player, ChatColor.LIGHT_PURPLE + "Let the fight commence!");
         SoundHelper.playDragonSound(player);
-        Mob mob2 = (Mob) Bukkit.getEntity(playerToEntity2.get(player.getUniqueId()));
-        Mob mob1 = (Mob) Bukkit.getEntity(playerToEntity1.get(player.getUniqueId()));
+        LivingEntity mob2 = (LivingEntity) Bukkit.getEntity(playerToEntity2.get(player.getUniqueId()));
+        LivingEntity mob1 = (LivingEntity) Bukkit.getEntity(playerToEntity1.get(player.getUniqueId()));
         if (mob2 == null || mob2.isDead()) {
             if (mob2 != null) {
                 MessageHelper.sendPluginMessage(player, ChatColor.YELLOW + mob2.getName() + "&e has died!");
@@ -138,8 +150,8 @@ public class MobBattleWandEvents implements Listener {
             playerToInBattle.put(player.getUniqueId(), false);
         }
         try {
-            mob2.setTarget(mob1);
-            mob1.setTarget(mob2);
+            FighterHelper.setTarget(mob2, mob1);
+            FighterHelper.setTarget(mob1, mob2);
             entity1ToEntity2.put(mob1.getUniqueId(), mob2.getUniqueId());
             playerToInBattle.put(player.getUniqueId(), true);
 
@@ -149,7 +161,7 @@ public class MobBattleWandEvents implements Listener {
     }
 
 
-    public void endBattle(Mob mob1, Mob mob2, Player player) {
+    public void endBattle(LivingEntity mob1, LivingEntity mob2, Player player) {
 
 
         if (mob1 == null || mob1.isDead()) {
@@ -259,13 +271,18 @@ public class MobBattleWandEvents implements Listener {
 
 
         Entity entity1 = event.getRightClicked();
-        if (!(entity1 instanceof Mob)) {
-            MessageHelper.sendPluginMessage(player, ChatColor.RED + "Invalid entity! The entity has to be a mob. (zombie, skeleton, pillager, iron golem, etc.)");
+        if (!FighterHelper.canFight(entity1)) {
+            MessageHelper.sendPluginMessage(player, ChatColor.RED + "Invalid entity! The entity has to be a mob or a player. (zombie, skeleton, pillager, iron golem, etc.)");
             SoundHelper.playErrorSound(player);
 
             return;
         }
-        Mob mob1 = (Mob) entity1;
+        if (entity1 instanceof Player && isPlayer(playerToEntity2.get(player.getUniqueId()))) {
+            MessageHelper.sendPluginMessage(player, ChatColor.RED + "At least one of the entities has to be a mob!");
+            SoundHelper.playErrorSound(player);
+            return;
+        }
+        LivingEntity mob1 = (LivingEntity) entity1;
         if (entity1ToEntity2.containsValue(entity1.getUniqueId()) || entity1ToEntity2.containsKey(entity1.getUniqueId())) {
             MessageHelper.sendPluginMessage(player, ChatColor.RED + "This mob is already in a fight!");
             SoundHelper.playErrorSound(player);
@@ -360,12 +377,17 @@ public class MobBattleWandEvents implements Listener {
 
 
         Entity entity2 = event.getEntity();
-        if (!(entity2 instanceof Mob)) {
-            MessageHelper.sendPluginMessage(player, ChatColor.RED + "Invalid entity! The entity has to be a mob. (zombie, skeleton, pillager, iron golem, etc.)");
+        if (!FighterHelper.canFight(entity2)) {
+            MessageHelper.sendPluginMessage(player, ChatColor.RED + "Invalid entity! The entity has to be a mob or a player. (zombie, skeleton, pillager, iron golem, etc.)");
             SoundHelper.playErrorSound(player);
             return;
         }
-        Mob mob2 = (Mob) entity2;
+        if (entity2 instanceof Player && isPlayer(playerToEntity1.get(player.getUniqueId()))) {
+            MessageHelper.sendPluginMessage(player, ChatColor.RED + "At least one of the entities has to be a mob!");
+            SoundHelper.playErrorSound(player);
+            return;
+        }
+        LivingEntity mob2 = (LivingEntity) entity2;
         if (entity1ToEntity2.containsValue(entity2.getUniqueId()) || entity1ToEntity2.containsKey(entity2.getUniqueId())) {
             MessageHelper.sendPluginMessage(player, ChatColor.RED + "This mob is already in a fight!");
             SoundHelper.playErrorSound(player);
@@ -433,7 +455,7 @@ public class MobBattleWandEvents implements Listener {
     public void onMobChangeTarget(EntityTargetEvent event) {
         if (entity1ToEntity2.containsKey(event.getEntity().getUniqueId())) {
             event.setCancelled(true);
-            Mob target = (Mob) Bukkit.getEntity(entity1ToEntity2.get(event.getEntity().getUniqueId()));
+            LivingEntity target = (LivingEntity) Bukkit.getEntity(entity1ToEntity2.get(event.getEntity().getUniqueId()));
             if (target == null || target.isDead()) {
                 if ((getKey(playerToEntity1, event.getEntity().getUniqueId()) == null)) {
                     return;
@@ -462,7 +484,7 @@ public class MobBattleWandEvents implements Listener {
         if (entity1ToEntity2.containsValue(event.getEntity().getUniqueId())) {
             event.setCancelled(true);
 
-            Mob target = (Mob) Bukkit.getEntity(getKey(entity1ToEntity2, event.getEntity().getUniqueId()));
+            LivingEntity target = (LivingEntity) Bukkit.getEntity(getKey(entity1ToEntity2, event.getEntity().getUniqueId()));
             if (target == null || target.isDead()) {
                 Player player = Bukkit.getPlayer(getKey(playerToEntity2, event.getEntity().getUniqueId()));
                 if (player == null) {
@@ -509,9 +531,9 @@ public class MobBattleWandEvents implements Listener {
             MessageHelper.sendPluginMessage(player, ChatColor.YELLOW + entity.getName() + "&e has died!");
 
             if (getKey(entity1ToEntity2, event.getEntity().getUniqueId()) != null) {
-                Mob entity2 = (Mob) Bukkit.getEntity(getKey(entity1ToEntity2, event.getEntity().getUniqueId()));
+                LivingEntity entity2 = (LivingEntity) Bukkit.getEntity(getKey(entity1ToEntity2, event.getEntity().getUniqueId()));
                 if (entity2 != null) {
-                    entity2.setTarget(null);
+                    FighterHelper.setTarget(entity2, null);
                 }
             }
 
@@ -532,9 +554,9 @@ public class MobBattleWandEvents implements Listener {
 
             MessageHelper.sendPluginMessage(player, ChatColor.YELLOW + entity.getName() + "&e has died!");
             if (entity1ToEntity2.get(entity.getUniqueId()) != null) {
-                Mob entity2 = (Mob) Bukkit.getEntity(entity1ToEntity2.get(entity.getUniqueId()));
+                LivingEntity entity2 = (LivingEntity) Bukkit.getEntity(entity1ToEntity2.get(entity.getUniqueId()));
                 if (entity2 != null) {
-                    entity2.setTarget(null);
+                    FighterHelper.setTarget(entity2, null);
                 }
             }
 
@@ -563,7 +585,7 @@ public class MobBattleWandEvents implements Listener {
             if (entity1ToEntity2.get(mob.getUniqueId()) == null) {
                 return;
             }
-            Mob entity2 = (Mob) Bukkit.getEntity(entity1ToEntity2.get(mob.getUniqueId()));
+            LivingEntity entity2 = (LivingEntity) Bukkit.getEntity(entity1ToEntity2.get(mob.getUniqueId()));
             if (entity2 == null) {
                 return;
             }
@@ -581,7 +603,7 @@ public class MobBattleWandEvents implements Listener {
             playerToEntity1.put(player.getUniqueId(), transformedEntity.getUniqueId());
             try {
                 transformedMob.setTarget(entity2);
-                entity2.setTarget(transformedMob);
+                FighterHelper.setTarget(entity2, transformedMob);
             } catch (Exception ignored) {
             }
 
@@ -590,7 +612,7 @@ public class MobBattleWandEvents implements Listener {
             if (getKey(entity1ToEntity2, mob.getUniqueId()) == null) {
                 return;
             }
-            Mob entity1 = (Mob) Bukkit.getEntity(getKey(entity1ToEntity2, mob.getUniqueId()));
+            LivingEntity entity1 = (LivingEntity) Bukkit.getEntity(getKey(entity1ToEntity2, mob.getUniqueId()));
             if (entity1 == null) {
                 return;
             }
@@ -608,7 +630,7 @@ public class MobBattleWandEvents implements Listener {
             playerToEntity2.put(player.getUniqueId(), transformedEntity.getUniqueId());
             try {
                 transformedMob.setTarget(entity1);
-                entity1.setTarget(transformedMob);
+                FighterHelper.setTarget(entity1, transformedMob);
             } catch (Exception ignored) {
             }
 
@@ -620,6 +642,8 @@ public class MobBattleWandEvents implements Listener {
     @EventHandler
     public void onPlayerChangeWorlds(PlayerChangedWorldEvent event) {
         Player player = event.getPlayer();
+        resetSelectedPlayer(player);
+        resetIfPlayerSelected(player);
         if (playerToEntity1.containsKey(player.getUniqueId())) {
             playerToEntity1.remove(player.getUniqueId());
             MessageHelper.sendPluginMessage(player, "&cYour &eentity1&c selection was reset because you switched worlds!");
@@ -628,6 +652,51 @@ public class MobBattleWandEvents implements Listener {
             playerToEntity2.remove(player.getUniqueId());
             MessageHelper.sendPluginMessage(player, "&cYour &eentity2&c selection was reset because you switched worlds!");
         }
+    }
+
+    @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        resetSelectedPlayer(event.getPlayer());
+        resetIfPlayerSelected(event.getPlayer());
+    }
+
+    private boolean isPlayer(UUID uuid) {
+        return uuid != null && Bukkit.getPlayer(uuid) != null;
+    }
+
+    //Frees a player that was selected by someone else, otherwise they would stay in the fight after leaving
+    private void resetSelectedPlayer(Player selected) {
+        UUID ownerId = getKey(playerToEntity1, selected.getUniqueId());
+        if (ownerId == null) {
+            ownerId = getKey(playerToEntity2, selected.getUniqueId());
+        }
+        if (ownerId == null) {
+            return;
+        }
+        resetFight(ownerId);
+        Player owner = Bukkit.getPlayer(ownerId);
+        if (owner != null) {
+            MessageHelper.sendPluginMessage(owner, "&cYour selections were reset because " + selected.getName() + " left the world!");
+        }
+    }
+
+    private void resetIfPlayerSelected(Player owner) {
+        if (isPlayer(playerToEntity1.get(owner.getUniqueId())) || isPlayer(playerToEntity2.get(owner.getUniqueId()))) {
+            resetFight(owner.getUniqueId());
+            MessageHelper.sendPluginMessage(owner, "&cYour selections were reset because you left the world!");
+        }
+    }
+
+    private void resetFight(UUID ownerId) {
+        UUID entity1 = playerToEntity1.remove(ownerId);
+        UUID entity2 = playerToEntity2.remove(ownerId);
+        playerToInBattle.put(ownerId, false);
+        if (entity1 == null || entity2 == null || !entity2.equals(entity1ToEntity2.get(entity1))) {
+            return;
+        }
+        entity1ToEntity2.remove(entity1);
+        FighterHelper.setTarget(Bukkit.getEntity(entity1), null);
+        FighterHelper.setTarget(Bukkit.getEntity(entity2), null);
     }
 
     public <K, V> K getKey(Map<K, V> map, V value) {
