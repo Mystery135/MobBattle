@@ -2,6 +2,7 @@ package me.mxtery.mobbattle.instance;
 
 import me.mxtery.mobbattle.MobBattle;
 import me.mxtery.mobbattle.enums.TeamBattleOutcomes;
+import me.mxtery.mobbattle.events.ForgetPlayerEvents;
 import me.mxtery.mobbattle.events.TeamBattleWandEvents;
 import me.mxtery.mobbattle.helpers.ConfigManager;
 import me.mxtery.mobbattle.helpers.FighterHelper;
@@ -19,6 +20,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.entity.EntityTransformEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.HashMap;
@@ -87,6 +89,11 @@ public class TeamBattleInstance extends BukkitRunnable implements Listener {
 
     public void end(TeamBattleOutcomes outcome) {
         cancel();
+        for (UUID uuid : getFighters()) {
+            if (Bukkit.getEntity(uuid) instanceof Player) {
+                ForgetPlayerEvents.forgetPlayer(getFighters(), uuid);
+            }
+        }
         HashSet<UUID> mobsInBattle = teamBattleWandEvents.getMobsInBattle();
         for (UUID uuid : new HashSet<>(blueTeam)) {
             if (uuid == null) {
@@ -176,6 +183,27 @@ public class TeamBattleInstance extends BukkitRunnable implements Listener {
         if (checkForWin() != TeamBattleOutcomes.NO_OUTCOME) {
             end(checkForWin());
         }
+    }
+
+    @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        UUID uuid = event.getPlayer().getUniqueId();
+        if (!redTeam.contains(uuid) && !blueTeam.contains(uuid)) {
+            return;
+        }
+        ForgetPlayerEvents.forgetPlayer(getFighters(), uuid);
+        redTeam.remove(uuid);
+        blueTeam.remove(uuid);
+        teamBattleWandEvents.getMobsInBattle().remove(uuid);
+        if (checkForWin() != TeamBattleOutcomes.NO_OUTCOME) {
+            end(checkForWin());
+        }
+    }
+
+    private HashSet<UUID> getFighters() {
+        HashSet<UUID> fighters = new HashSet<>(redTeam);
+        fighters.addAll(blueTeam);
+        return fighters;
     }
 
     @EventHandler

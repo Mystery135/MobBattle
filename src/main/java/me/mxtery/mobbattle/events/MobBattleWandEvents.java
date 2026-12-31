@@ -27,6 +27,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -93,6 +94,7 @@ public class MobBattleWandEvents implements Listener {
                 if (entity2 != null) {
                     FighterHelper.setTarget(entity2, null);
                 }
+                forgetPlayers(playerToEntity1.get(player.getUniqueId()), playerToEntity2.get(player.getUniqueId()));
                 playerToEntity2.remove(player.getUniqueId());
                 playerToEntity1.remove(player.getUniqueId());
                 playerToInBattle.put(player.getUniqueId(), false);
@@ -697,6 +699,12 @@ public class MobBattleWandEvents implements Listener {
         entity1ToEntity2.remove(entity1);
         FighterHelper.setTarget(Bukkit.getEntity(entity1), null);
         FighterHelper.setTarget(Bukkit.getEntity(entity2), null);
+        forgetPlayers(entity1, entity2);
+    }
+
+    private void forgetPlayers(UUID entity1, UUID entity2) {
+        ForgetPlayerEvents.forgetPlayer(Collections.singleton(entity1), entity2);
+        ForgetPlayerEvents.forgetPlayer(Collections.singleton(entity2), entity1);
     }
 
     public <K, V> K getKey(Map<K, V> map, V value) {
