@@ -53,9 +53,9 @@ public class ConfigManager {
 
     public static float getSoundVolume() {
         try {
-            return config.getInt("sounds.sound-volume");
+            return (float) config.getDouble("sounds.sound-volume");
         } catch (Exception e) {
-            return config.getDefaults().getInt("sounds.sound-volume");
+            return (float) config.getDefaults().getDouble("sounds.sound-volume");
         }
     }
 

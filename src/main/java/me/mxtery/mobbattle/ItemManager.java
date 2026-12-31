@@ -68,7 +68,7 @@ public class ItemManager {
         meta.setLore(lore);
         meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
         teamBattleWand.setItemMeta(meta);
-        teamBattleWand.addUnsafeEnchantment(Enchantment.LUCK, 1);
+        teamBattleWand.addUnsafeEnchantment(Enchantment.LUCK_OF_THE_SEA, 1);
     }
 
     private void makeMobBattleWand() {
@@ -94,7 +94,7 @@ public class ItemManager {
         meta.setLore(lore);
         meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
         mobBattleWand.setItemMeta(meta);
-        mobBattleWand.addUnsafeEnchantment(Enchantment.LUCK, 1);
+        mobBattleWand.addUnsafeEnchantment(Enchantment.LUCK_OF_THE_SEA, 1);
     }
 
     private void makeMobModifier() {
@@ -119,7 +119,7 @@ public class ItemManager {
         meta.setLore(lore);
         meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
         mobModifier.setItemMeta(meta);
-        mobModifier.addUnsafeEnchantment(Enchantment.LUCK, 1);
+        mobModifier.addUnsafeEnchantment(Enchantment.LUCK_OF_THE_SEA, 1);
     }
 
     private void makeMobVaporizer() {
@@ -139,7 +139,7 @@ public class ItemManager {
         meta.setLore(lore);
         meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
         mobVaporizer.setItemMeta(meta);
-        mobVaporizer.addUnsafeEnchantment(Enchantment.LUCK, 1);
+        mobVaporizer.addUnsafeEnchantment(Enchantment.LUCK_OF_THE_SEA, 1);
     }
 
 

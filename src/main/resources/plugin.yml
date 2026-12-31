@@ -1,7 +1,7 @@
 name: MobBattle
 version: '${project.version}'
 main: me.mxtery.mobbattle.MobBattle
-api-version: 1.17
+api-version: '26.3'
 commands:
   mobbattle:
     usage: /mb give/help

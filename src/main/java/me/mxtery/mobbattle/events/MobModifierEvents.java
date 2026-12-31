@@ -115,7 +115,7 @@ public class MobModifierEvents implements Listener {
             return;
         }
         LivingEntity livingEntity = (LivingEntity) entity;
-        livingEntity.setHealth(livingEntity.getAttribute(Attribute.GENERIC_MAX_HEALTH).getValue());
+        livingEntity.setHealth(livingEntity.getAttribute(Attribute.MAX_HEALTH).getValue());
         SoundHelper.playDingSound(player);
         MessageHelper.sendPluginMessage(player, ChatColor.GREEN + livingEntity.getName() + "'s health was restored to: " + ChatColor.YELLOW + ChatColor.BOLD + livingEntity.getHealth() + ".");
     }
