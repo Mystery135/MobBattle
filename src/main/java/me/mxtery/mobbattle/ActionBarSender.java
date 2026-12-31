@@ -9,7 +9,7 @@ import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.Mob;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -74,13 +74,13 @@ public class ActionBarSender extends BukkitRunnable implements Listener {
     private void updateActionBar(Player player, int slot) {
         StringBuilder builder = new StringBuilder();
         if (PlayerHelper.playerHoldingItem(player, Keys.MOB_BATTLE_WAND, PersistentDataType.INTEGER, slot)) {
-            Mob entity1 = null;
+            LivingEntity entity1 = null;
             if (mobBattleWandEvents.getPlayerToEntity1().get(player.getUniqueId()) != null) {
-                entity1 = (Mob) Bukkit.getEntity(mobBattleWandEvents.getPlayerToEntity1().get(player.getUniqueId()));
+                entity1 = (LivingEntity) Bukkit.getEntity(mobBattleWandEvents.getPlayerToEntity1().get(player.getUniqueId()));
             }
-            Mob entity2 = null;
+            LivingEntity entity2 = null;
             if (mobBattleWandEvents.getPlayerToEntity2().get(player.getUniqueId()) != null) {
-                entity2 = (Mob) Bukkit.getEntity(mobBattleWandEvents.getPlayerToEntity2().get(player.getUniqueId()));
+                entity2 = (LivingEntity) Bukkit.getEntity(mobBattleWandEvents.getPlayerToEntity2().get(player.getUniqueId()));
             }
 
             if (mobBattleWandEvents.getPlayerToInBattle().get(player.getUniqueId()) != null && mobBattleWandEvents.getPlayerToInBattle().get(player.getUniqueId())) {
@@ -120,11 +120,10 @@ public class ActionBarSender extends BukkitRunnable implements Listener {
                         continue;
                     }
                     Entity entity = Bukkit.getEntity(uuid);
-                    if (!(entity instanceof Mob)) {
+                    if (!FighterHelper.canFight(entity)) {
                         continue;
                     }
-                    Mob mob = (Mob) entity;
-                    redTeamNames.add(mob.getName());
+                    redTeamNames.add(entity.getName());
                 }
             }
             if (blueTeam != null) {
@@ -133,11 +132,10 @@ public class ActionBarSender extends BukkitRunnable implements Listener {
                         continue;
                     }
                     Entity entity = Bukkit.getEntity(uuid);
-                    if (!(entity instanceof Mob)) {
+                    if (!FighterHelper.canFight(entity)) {
                         continue;
                     }
-                    Mob mob = (Mob) entity;
-                    blueTeamNames.add(mob.getName());
+                    blueTeamNames.add(entity.getName());
                 }
             }
             String redTeamList = StringFormatter.condenseString(redTeamNames);

@@ -10,6 +10,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -114,8 +115,8 @@ public class TeamBattleWandEvents implements Listener {
             return;
         }
         Entity entity = event.getEntity();
-        if (!(entity instanceof Mob)) {
-            MessageHelper.sendPluginMessage(player, ChatColor.RED + "Invalid entity! The entity has to be a mob. (zombie, skeleton, pillager, iron golem, etc.)");
+        if (!FighterHelper.canFight(entity)) {
+            MessageHelper.sendPluginMessage(player, ChatColor.RED + "Invalid entity! The entity has to be a mob or a player. (zombie, skeleton, pillager, iron golem, etc.)");
             SoundHelper.playErrorSound(player);
             return;
         }
@@ -131,7 +132,7 @@ public class TeamBattleWandEvents implements Listener {
         }
 
 
-        Mob mob = (Mob) entity;
+        LivingEntity mob = (LivingEntity) entity;
         playerToRedTeam.computeIfAbsent(player.getUniqueId(), k -> new HashSet<>());
         playerToBlueTeam.computeIfAbsent(player.getUniqueId(), k -> new HashSet<>());
 
@@ -214,6 +215,9 @@ public class TeamBattleWandEvents implements Listener {
             playerToRedTeam.put(player.getUniqueId(), redTeam);
             SoundHelper.playDingSound(player);
             MessageHelper.sendPluginMessage(player, "&aAdded " + mob.getName() + "&a to the " + "&cred " + "&ateam!");
+            if (mob instanceof Player) {
+                return;
+            }
             if (!mob.isCustomNameVisible()) {
                 mob.setCustomNameVisible(true);
                 nameVisibleChange.add(mob.getUniqueId());
@@ -324,8 +328,8 @@ public class TeamBattleWandEvents implements Listener {
             return;
         }
         Entity entity = event.getRightClicked();
-        if (!(entity instanceof Mob)) {
-            MessageHelper.sendPluginMessage(player, ChatColor.RED + "Invalid entity! The entity has to be a mob. (zombie, skeleton, pillager, iron golem, etc.)");
+        if (!FighterHelper.canFight(entity)) {
+            MessageHelper.sendPluginMessage(player, ChatColor.RED + "Invalid entity! The entity has to be a mob or a player. (zombie, skeleton, pillager, iron golem, etc.)");
             SoundHelper.playErrorSound(player);
             return;
         }
@@ -339,7 +343,7 @@ public class TeamBattleWandEvents implements Listener {
             SoundHelper.playErrorSound(player);
             return;
         }
-        Mob mob = (Mob) entity;
+        LivingEntity mob = (LivingEntity) entity;
         playerToRedTeam.computeIfAbsent(player.getUniqueId(), k -> new HashSet<>());
         playerToBlueTeam.computeIfAbsent(player.getUniqueId(), k -> new HashSet<>());
 
@@ -422,6 +426,9 @@ public class TeamBattleWandEvents implements Listener {
             playerToBlueTeam.put(player.getUniqueId(), blueTeam);
             SoundHelper.playDingSound(player);
             MessageHelper.sendPluginMessage(player, "&aAdded " + mob.getName() + "&a to the " + "&9blue " + "&ateam!");
+            if (mob instanceof Player) {
+                return;
+            }
             if (!mob.isCustomNameVisible()) {
                 mob.setCustomNameVisible(true);
                 nameVisibleChange.add(mob.getUniqueId());
@@ -482,7 +489,7 @@ public class TeamBattleWandEvents implements Listener {
             if (Bukkit.getEntity(uuid) == null || Bukkit.getEntity(uuid).isDead()) {
                 continue;
             }
-            Mob mob = (Mob) Bukkit.getEntity(uuid);
+            Entity mob = Bukkit.getEntity(uuid);
             if (colorChange.contains(mob.getUniqueId())) {
                 if (mob.getCustomName() != null) {
                     mob.setCustomName(ChatColor.stripColor(mob.getCustomName()));
@@ -537,7 +544,7 @@ public class TeamBattleWandEvents implements Listener {
             if (Bukkit.getEntity(uuid) == null || Bukkit.getEntity(uuid).isDead()) {
                 continue;
             }
-            Mob mob = (Mob) Bukkit.getEntity(uuid);
+            Entity mob = Bukkit.getEntity(uuid);
             if (colorChange.contains(mob.getUniqueId())) {
                 if (mob.getCustomName() != null) {
                     mob.setCustomName(ChatColor.stripColor(mob.getCustomName()));
@@ -614,7 +621,7 @@ public class TeamBattleWandEvents implements Listener {
     @EventHandler
     public void onMobDeath(EntityDeathEvent event) {
         Entity entity = event.getEntity();
-        if (!(entity instanceof Mob)) {
+        if (!FighterHelper.canFight(entity)) {
             return;
         }
         for (HashSet<UUID> hashSet : playerToBlueTeam.values()) {
