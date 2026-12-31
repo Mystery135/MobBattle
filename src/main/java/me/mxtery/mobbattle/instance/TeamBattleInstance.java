@@ -86,7 +86,7 @@ public class TeamBattleInstance extends BukkitRunnable implements Listener {
     public void end(TeamBattleOutcomes outcome) {
         cancel();
         HashSet<UUID> mobsInBattle = teamBattleWandEvents.getMobsInBattle();
-        for (UUID uuid : blueTeam) {
+        for (UUID uuid : new HashSet<>(blueTeam)) {
             if (uuid == null) {
                 continue;
             }
@@ -100,7 +100,7 @@ public class TeamBattleInstance extends BukkitRunnable implements Listener {
             mob.setTarget(null);
             mobsInBattle.remove(uuid);
         }
-        for (UUID uuid : redTeam) {
+        for (UUID uuid : new HashSet<>(redTeam)) {
             if (uuid == null) {
                 continue;
             }
