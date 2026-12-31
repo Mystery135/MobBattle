@@ -36,6 +36,7 @@ public final class MobBattle extends JavaPlugin {
         getServer().getPluginManager().registerEvents(mobBattleWandEvents, this);
         getServer().getPluginManager().registerEvents(new MobModifierEvents(), this);
         getServer().getPluginManager().registerEvents(new MobVaporizerEvents(), this);
+        getServer().getPluginManager().registerEvents(new ForgetPlayerEvents(), this);
         getServer().getPluginManager().registerEvents(teamBattleWandEvents, this);
         getServer().getPluginManager().registerEvents(new UpdateItemEvents(itemManager), this);
         if (ConfigManager.getActionBarMessagesEnabled()) {
